@@ -1,0 +1,11 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>Fullchee/renovate-config", "group:vitePlus"],
+  "packageRules": [
+    {
+      "matchPackageNames": ["wrangler"],
+      "groupName": "cloudflare",
+      "automerge": true
+    }
+  ]
+}

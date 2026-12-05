@@ -1,0 +1,29 @@
+{
+  "name": "feed-filter",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#src/*": "./src/*"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "check": "vp check && tsc --noEmit",
+    "test": "bun test --coverage",
+    "prepare": "vp config"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@aranlucas/oxlint-plugin-anti-slop": "^0.1.1",
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
+    "vite-plus": "^1.8.0",
+    "wrangler": "^4.169.0"
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+  }
+}

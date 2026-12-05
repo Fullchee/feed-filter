@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "feed-filter",
+  "main": "src/index.ts",
+  // Keep at or before the installed workerd date (1.YYYYMMDD.N), or `wrangler dev` refuses to start.
+  "compatibility_date": "2026-11-27",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+}
