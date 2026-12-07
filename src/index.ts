@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { dropEntries, pointSelfLinkAt, topicIdOf } from "#src/feed.ts";
+import { dropEntries, pointSelfLinkAt, titleOf, topicIdOf } from "#src/feed.ts";
 
 const RFD = "https://forums.redflagdeals.com";
 const FORUM_PATH = /^\/rfd\/forum\/(\d+)$/;
@@ -10,6 +10,8 @@ const UPSTREAM_REQUEST = {
 };
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
+
+const UNWANTED_TITLE = /\b(ymmv|targeted)\b/i;
 
 const TopicResponse = z.object({ topic: z.object({ score: z.number() }) });
 
@@ -27,6 +29,10 @@ async function hasNegativeScore(entry: string, fetchFn: Fetch): Promise<boolean>
   }
 }
 
+async function isUnwanted(entry: string, fetchFn: Fetch): Promise<boolean> {
+  return UNWANTED_TITLE.test(titleOf(entry)) || (await hasNegativeScore(entry, fetchFn));
+}
+
 export async function handle(request: Request, fetchFn: Fetch): Promise<Response> {
   const forumId = FORUM_PATH.exec(new URL(request.url).pathname)?.[1];
   if (forumId === undefined) {
@@ -36,9 +42,7 @@ export async function handle(request: Request, fetchFn: Fetch): Promise<Response
   if (!upstream.ok) {
     return new Response(`Red Flag Deals returned ${upstream.status}`, { status: 502 });
   }
-  const feed = await dropEntries(await upstream.text(), (entry) =>
-    hasNegativeScore(entry, fetchFn),
-  );
+  const feed = await dropEntries(await upstream.text(), (entry) => isUnwanted(entry, fetchFn));
   return new Response(pointSelfLinkAt(feed, request.url), {
     headers: {
       "content-type": "application/atom+xml; charset=utf-8",
