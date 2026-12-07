@@ -18,3 +18,7 @@ export function pointSelfLinkAt(feed: string, url: string): string {
 export function topicIdOf(entry: string): string | undefined {
   return /<id>[^<]*[?&]t=(\d+)/.exec(entry)?.[1];
 }
+
+export function titleOf(entry: string): string {
+  return /<title[^>]*>([\s\S]*?)<\/title>/.exec(entry)?.[1] ?? "";
+}

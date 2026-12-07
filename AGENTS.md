@@ -6,7 +6,7 @@ feed-filter is a Cloudflare Worker that serves filtered copies of RSS and Atom f
 
 ## Feeds
 
-- `/rfd/forum/<id>`: the Red Flag Deals forum feed without deals whose score is below zero. The feed has no scores, so the Worker reads each topic's score from `https://forums.redflagdeals.com/api/topics/<id>`.
+- `/rfd/forum/<id>`: the Red Flag Deals forum feed without deals whose score is below zero or whose title has `YMMV` or `targeted`. The feed has no scores, so the Worker reads each topic's score from `https://forums.redflagdeals.com/api/topics/<id>`.
 
 ## Commands
 

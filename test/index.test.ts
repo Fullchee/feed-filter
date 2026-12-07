@@ -3,10 +3,10 @@ import worker, { type Fetch, handle } from "#src/index.ts";
 
 const WORKER_URL = "https://feed-filter.example.workers.dev/rfd/forum/9";
 
-function entry(topicId: number): string {
+function entry(topicId: number, title = `Deal ${topicId}`): string {
   return `<entry>
     <id>https://forums.redflagdeals.com/viewtopic.php?t=${topicId}&amp;p=1#p1</id>
-    <title>Deal ${topicId}</title>
+    <title>${title}</title>
   </entry>
   `;
 }
@@ -45,6 +45,20 @@ describe("handle", () => {
     expect(body).toContain("Deal 2");
     expect(body).toContain("Deal 3");
     expect(body).toEndWith("</feed>");
+  });
+
+  test.each(["Free pizza (YMMV)", "Targeted: $10 off", "Coupon <![CDATA[ymmv]]>"])(
+    "drops a deal whose title says %s, whatever the case",
+    async (title) => {
+      const body = await filteredFeed(feedOf(entry(1, title), entry(2)), { "1": 5, "2": 5 });
+      expect(body).not.toContain(title);
+      expect(body).toContain("Deal 2");
+    },
+  );
+
+  test("keeps an entry with no title", async () => {
+    const body = await filteredFeed(feedOf("<entry><id>other</id></entry>"), {});
+    expect(body).toContain("<entry>");
   });
 
   test("keeps a deal whose score lookup fails or returns an unexpected shape", async () => {
