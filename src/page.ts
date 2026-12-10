@@ -8,6 +8,10 @@ function escapeHtml(text: string): string {
     .replaceAll('"', "&quot;");
 }
 
+function excludedWordRow(word: string): string {
+  return `<li><input name="exclude" value="${escapeHtml(word)}" aria-label="Hidden word"><button type="button" class="delete" aria-label="Delete ${escapeHtml(word)}" onclick="this.parentElement.remove()">Delete</button></li>`;
+}
+
 export function filterPage(filters: Filters, origin: string): string {
   const feedUrl = escapeHtml(`${origin}${feedPathOf(filters)}`);
   return `<!doctype html>
@@ -24,6 +28,10 @@ export function filterPage(filters: Filters, origin: string): string {
   label { display: block; font-weight: 600; margin-top: 1.25rem; }
   small { display: block; color: var(--muted); }
   input { box-sizing: border-box; width: 100%; padding: 0.5rem; margin-top: 0.25rem; font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 6px; }
+  .words { list-style: none; margin: 0.25rem 0 0; padding: 0; }
+  .words li { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.25rem; }
+  .words input { margin-top: 0; }
+  button.delete { margin-top: 0; color: var(--fg); background: transparent; border: 1px solid var(--line); }
   button { margin-top: 1.5rem; padding: 0.5rem 1rem; font: inherit; color: #fff; background: var(--accent); border: 0; border-radius: 6px; cursor: pointer; }
   output { display: block; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
   a { color: var(--accent); }
@@ -37,8 +45,11 @@ export function filterPage(filters: Filters, origin: string): string {
   <input id="minScore" name="minScore" type="number" value="${filters.minScore ?? ""}">
 
   <label for="exclude">Hide titles with these words</label>
-  <small>Separate words with commas. Case does not matter.</small>
-  <input id="exclude" name="exclude" value="${escapeHtml(filters.excludedWords.join(", "))}">
+  <small>Edit a word in place or delete it. Case does not matter.</small>
+  <ul class="words">
+    ${filters.excludedWords.map(excludedWordRow).join("\n    ")}
+  </ul>
+  <input id="exclude" name="exclude" placeholder="Add a word or phrase">
 
   <button type="submit">Make feed URL</button>
 </form>

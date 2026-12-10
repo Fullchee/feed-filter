@@ -9,7 +9,7 @@ export interface Filters {
 export const DEFAULT_FILTERS: Filters = {
   forumId: "9",
   minScore: 0,
-  excludedWords: ["YMMV", "targeted"],
+  excludedWords: ["targeted", "ymmv"],
 };
 
 // A missing param means the default, so feed URLs made before the filter page keep their behaviour.
@@ -18,7 +18,7 @@ export function filtersFrom(params: URLSearchParams, forumId: string): Filters {
   return {
     forumId,
     minScore: minScoreFrom(params.get("minScore")),
-    excludedWords: excludedWordsFrom(params.get("exclude")),
+    excludedWords: excludedWordsFrom(params.getAll("exclude")),
   };
 }
 
@@ -29,12 +29,14 @@ function minScoreFrom(value: string | null): number | undefined {
   return Number.isFinite(score) ? score : DEFAULT_FILTERS.minScore;
 }
 
-function excludedWordsFrom(value: string | null): string[] {
-  if (value === null) return DEFAULT_FILTERS.excludedWords;
-  return value
-    .split(",")
-    .map((word) => word.trim())
-    .filter((word) => word !== "");
+// The filter page sends one `exclude` param per word; older feed URLs send one comma-separated param.
+// Matching ignores case, so lower case and sorting only make the list easier to read and edit.
+function excludedWordsFrom(values: string[]): string[] {
+  if (values.length === 0) return DEFAULT_FILTERS.excludedWords;
+  const words = values.flatMap((value) =>
+    value.split(",").flatMap((word) => word.trim().toLowerCase() || []),
+  );
+  return [...new Set(words)].toSorted();
 }
 
 export function feedPathOf(filters: Filters): string {

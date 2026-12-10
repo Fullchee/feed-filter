@@ -154,19 +154,37 @@ describe("filter page", () => {
     const page = await pageAt("");
     expect(page).not.toContain('name="forum"');
     expect(page).toContain('name="minScore" type="number" value="0"');
-    expect(page).toContain('name="exclude" value="YMMV, targeted"');
+    expect(page).toContain('name="exclude" value="targeted"');
+    expect(page).toContain('name="exclude" value="ymmv"');
     expect(page).toContain(
-      'value="https://example.com/rfd/forum/9?minScore=0&amp;exclude=YMMV%2Ctargeted"',
+      'value="https://example.com/rfd/forum/9?minScore=0&amp;exclude=targeted%2Cymmv"',
     );
   });
 
   test("builds the feed URL from the submitted filters", async () => {
     const page = await pageAt("?minScore=&exclude=costco%2C+%3Cb%3E");
     expect(page).toContain('name="minScore" type="number" value=""');
-    expect(page).toContain('name="exclude" value="costco, &lt;b&gt;"');
+    expect(page).toContain('name="exclude" value="&lt;b&gt;"');
+    expect(page).toContain('name="exclude" value="costco"');
     expect(page).toContain(
-      'href="https://example.com/rfd/forum/9?minScore=&amp;exclude=costco%2C%3Cb%3E"',
+      'href="https://example.com/rfd/forum/9?minScore=&amp;exclude=%3Cb%3E%2Ccostco"',
     );
+  });
+
+  test("shows each word on its own line, lower case, sorted and without repeats", async () => {
+    const page = await pageAt(
+      "?exclude=YMMV&exclude=Costco+West&exclude=cat+litter%2C+ymmv&exclude=",
+    );
+    const words = [...page.matchAll(/<li><input name="exclude" value="([^"]*)"/g)].map((m) => m[1]);
+    expect(words).toEqual(["cat litter", "costco west", "ymmv"]);
+    expect(page).toContain('aria-label="Delete costco west"');
+    expect(page).toContain('id="exclude" name="exclude" placeholder="Add a word or phrase"');
+  });
+
+  test("turns the word filter off when every word is deleted", async () => {
+    const page = await pageAt("?minScore=0&exclude=");
+    expect(page).not.toContain("<li>");
+    expect(page).toContain('href="https://example.com/rfd/forum/9?minScore=0&amp;exclude="');
   });
 
   test("makes a feed URL that applies the same filters", async () => {
