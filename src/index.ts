@@ -36,9 +36,8 @@ async function isUnwanted(entry: string, filters: Filters, fetchFn: Fetch): Prom
 }
 
 function servePage(url: URL): Response {
-  const forum = url.searchParams.get("forum") ?? "";
-  const forumId = /^\d+$/.test(forum) ? forum : DEFAULT_FILTERS.forumId;
-  return new Response(filterPage(filtersFrom(url.searchParams, forumId), url.origin), {
+  const filters = filtersFrom(url.searchParams, DEFAULT_FILTERS.forumId);
+  return new Response(filterPage(filters, url.origin), {
     headers: { "content-type": "text/html; charset=utf-8" },
   });
 }

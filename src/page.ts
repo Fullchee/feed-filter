@@ -30,12 +30,8 @@ export function filterPage(filters: Filters, origin: string): string {
 </style>
 </head>
 <body>
-<h1>Red Flag Deals feed filter</h1>
+<h1>Red Flag Deals Hot Deals filter</h1>
 <form method="get" action="/">
-  <label for="forum">Forum id</label>
-  <small>9 is Hot Deals. The id is in the forum's URL.</small>
-  <input id="forum" name="forum" inputmode="numeric" pattern="\\d+" required value="${escapeHtml(filters.forumId)}">
-
   <label for="minScore">Minimum score</label>
   <small>Deals below this score drop out. Leave empty to keep every score.</small>
   <input id="minScore" name="minScore" type="number" value="${filters.minScore ?? ""}">

@@ -152,7 +152,7 @@ describe("handle", () => {
 describe("filter page", () => {
   test("shows the default filters and their feed URL", async () => {
     const page = await pageAt("");
-    expect(page).toContain('name="forum" inputmode="numeric" pattern="\\d+" required value="9"');
+    expect(page).not.toContain('name="forum"');
     expect(page).toContain('name="minScore" type="number" value="0"');
     expect(page).toContain('name="exclude" value="YMMV, targeted"');
     expect(page).toContain(
@@ -161,21 +161,16 @@ describe("filter page", () => {
   });
 
   test("builds the feed URL from the submitted filters", async () => {
-    const page = await pageAt("?forum=12&minScore=&exclude=costco%2C+%3Cb%3E");
+    const page = await pageAt("?minScore=&exclude=costco%2C+%3Cb%3E");
     expect(page).toContain('name="minScore" type="number" value=""');
     expect(page).toContain('name="exclude" value="costco, &lt;b&gt;"');
     expect(page).toContain(
-      'href="https://example.com/rfd/forum/12?minScore=&amp;exclude=costco%2C%3Cb%3E"',
+      'href="https://example.com/rfd/forum/9?minScore=&amp;exclude=costco%2C%3Cb%3E"',
     );
   });
 
-  test("falls back to Hot Deals when the forum id is not a number", async () => {
-    const page = await pageAt("?forum=..%2Fadmin");
-    expect(page).toContain("/rfd/forum/9?");
-  });
-
   test("makes a feed URL that applies the same filters", async () => {
-    const page = await pageAt("?forum=9&minScore=3&exclude=lego");
+    const page = await pageAt("?minScore=3&exclude=lego");
     const [, feedUrl = ""] = /id="feedUrl" readonly value="([^"]+)"/.exec(page) ?? [];
     const response = await handle(
       new Request(feedUrl.replaceAll("&amp;", "&")),
