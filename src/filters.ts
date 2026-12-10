@@ -1,4 +1,5 @@
-// A feed URL carries its filters in the query string, so each reader subscription keeps its own.
+// A feed URL carries its minimum score in the query string. Hidden words come from the saved list,
+// unless the URL has its own `exclude` param.
 export interface Filters {
   forumId: string;
   // Deals scoring below this drop out. Undefined turns the score filter off.
@@ -9,16 +10,21 @@ export interface Filters {
 export const DEFAULT_FILTERS: Filters = {
   forumId: "9",
   minScore: 0,
-  excludedWords: ["YMMV", "targeted"],
+  excludedWords: ["targeted", "ymmv"],
 };
 
 // A missing param means the default, so feed URLs made before the filter page keep their behaviour.
 // An empty param turns that filter off.
-export function filtersFrom(params: URLSearchParams, forumId: string): Filters {
+export function filtersFrom(
+  params: URLSearchParams,
+  forumId: string,
+  savedWords: string[],
+): Filters {
+  const excludeParams = params.getAll("exclude");
   return {
     forumId,
     minScore: minScoreFrom(params.get("minScore")),
-    excludedWords: excludedWordsFrom(params.get("exclude")),
+    excludedWords: excludeParams.length === 0 ? savedWords : normalizedWords(excludeParams),
   };
 }
 
@@ -29,18 +35,18 @@ function minScoreFrom(value: string | null): number | undefined {
   return Number.isFinite(score) ? score : DEFAULT_FILTERS.minScore;
 }
 
-function excludedWordsFrom(value: string | null): string[] {
-  if (value === null) return DEFAULT_FILTERS.excludedWords;
-  return value
-    .split(",")
-    .map((word) => word.trim())
-    .filter((word) => word !== "");
+// The filter page sends one `exclude` field per word; older feed URLs send one comma-separated param.
+// Matching ignores case, so lower case and sorting only make the list easier to read and edit.
+export function normalizedWords(values: string[]): string[] {
+  const words = values.flatMap((value) =>
+    value.split(",").flatMap((word) => word.trim().toLowerCase() || []),
+  );
+  return [...new Set(words)].toSorted();
 }
 
 export function feedPathOf(filters: Filters): string {
   const params = new URLSearchParams({
     minScore: filters.minScore?.toString() ?? "",
-    exclude: filters.excludedWords.join(","),
   });
   return `/rfd/forum/${filters.forumId}?${params.toString()}`;
 }

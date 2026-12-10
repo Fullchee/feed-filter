@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { dropEntries, pointSelfLinkAt, titleOf, topicIdOf } from "#src/feed.ts";
-import { DEFAULT_FILTERS, type Filters, filtersFrom, hasExcludedWord } from "#src/filters.ts";
+import {
+  DEFAULT_FILTERS,
+  type Filters,
+  filtersFrom,
+  hasExcludedWord,
+  normalizedWords,
+} from "#src/filters.ts";
 import { filterPage } from "#src/page.ts";
 
 const RFD = "https://forums.redflagdeals.com";
@@ -12,6 +18,26 @@ const UPSTREAM_REQUEST = {
 };
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
+
+// The slice of Cloudflare's KVNamespace the Worker uses, so tests can pass an in-memory map.
+export interface KeyValueStore {
+  get(key: string): Promise<string | null>;
+  put(key: string, value: string): Promise<void>;
+}
+
+interface Env {
+  SETTINGS: KeyValueStore;
+}
+
+const SAVED_WORDS_KEY = "excludedWords";
+const SavedWords = z.array(z.string());
+
+// Nothing saved yet means the defaults, so feeds behave as they did before the first save.
+async function loadSavedWords(store: KeyValueStore): Promise<string[]> {
+  const saved = await store.get(SAVED_WORDS_KEY);
+  if (saved === null) return DEFAULT_FILTERS.excludedWords;
+  return SavedWords.parse(JSON.parse(saved));
+}
 
 const TopicResponse = z.object({ topic: z.object({ score: z.number() }) });
 
@@ -35,21 +61,41 @@ async function isUnwanted(entry: string, filters: Filters, fetchFn: Fetch): Prom
   return scoresBelow(filters.minScore, entry, fetchFn);
 }
 
-function servePage(url: URL): Response {
-  const filters = filtersFrom(url.searchParams, DEFAULT_FILTERS.forumId);
+async function servePage(url: URL, store: KeyValueStore): Promise<Response> {
+  const filters = filtersFrom(
+    url.searchParams,
+    DEFAULT_FILTERS.forumId,
+    await loadSavedWords(store),
+  );
   return new Response(filterPage(filters, url.origin), {
     headers: { "content-type": "text/html; charset=utf-8" },
   });
 }
 
-export async function handle(request: Request, fetchFn: Fetch): Promise<Response> {
+// Saving the words changes every feed URL without an `exclude` param, so readers need no new URL.
+async function saveFilters(request: Request, store: KeyValueStore): Promise<Response> {
+  const form = await request.formData();
+  const textOf = (name: string) =>
+    form.getAll(name).filter((value): value is string => typeof value === "string");
+  await store.put(SAVED_WORDS_KEY, JSON.stringify(normalizedWords(textOf("exclude"))));
+  const params = new URLSearchParams({ minScore: textOf("minScore")[0] ?? "" });
+  return Response.redirect(new URL(`/?${params.toString()}`, request.url), 303);
+}
+
+export async function handle(
+  request: Request,
+  fetchFn: Fetch,
+  store: KeyValueStore,
+): Promise<Response> {
   const url = new URL(request.url);
-  if (url.pathname === "/") return servePage(url);
+  if (url.pathname === "/") {
+    return request.method === "POST" ? saveFilters(request, store) : servePage(url, store);
+  }
   const forumId = FORUM_PATH.exec(url.pathname)?.[1];
   if (forumId === undefined) {
     return new Response("Not found. Open / to build a filtered feed URL.", { status: 404 });
   }
-  const filters = filtersFrom(url.searchParams, forumId);
+  const filters = filtersFrom(url.searchParams, forumId, await loadSavedWords(store));
   const upstream = await fetchFn(`${RFD}/feed/forum/${forumId}`, UPSTREAM_REQUEST);
   if (!upstream.ok) {
     return new Response(`Red Flag Deals returned ${upstream.status}`, { status: 502 });
@@ -66,5 +112,5 @@ export async function handle(request: Request, fetchFn: Fetch): Promise<Response
 }
 
 export default {
-  fetch: (request: Request) => handle(request, fetch),
+  fetch: (request: Request, env: Env) => handle(request, fetch, env.SETTINGS),
 };
