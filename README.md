@@ -10,6 +10,13 @@ A Cloudflare Worker that serves filtered copies of feeds.
 
 Subscribe in a feed reader to `https://feed-filter.<account>.workers.dev/rfd/forum/9`. Other forum ids work too.
 
+## Choose your own filters
+
+Open `https://feed-filter.<account>.workers.dev/` to set the forum, the minimum score and the title words to hide. The page makes a feed URL that holds those filters, for example `/rfd/forum/9?minScore=5&exclude=YMMV,costco`.
+
+- If a parameter is missing, the Worker uses the default from the table above.
+- If a parameter is empty, the Worker turns that filter off.
+
 ## How it works
 
 1. The Worker fetches the forum's Atom feed.

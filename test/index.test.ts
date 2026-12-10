@@ -30,8 +30,16 @@ function fakeRfd(feed: string, scores: Record<string, number | Response>): Fetch
   };
 }
 
-async function filteredFeed(feed: string, scores: Record<string, number | Response>) {
-  return (await handle(new Request(WORKER_URL), fakeRfd(feed, scores))).text();
+async function filteredFeed(feed: string, scores: Record<string, number | Response>, query = "") {
+  return (await handle(new Request(`${WORKER_URL}${query}`), fakeRfd(feed, scores))).text();
+}
+
+async function pageAt(query: string): Promise<string> {
+  const response = await handle(new Request(`https://example.com/${query}`), async () => {
+    throw new Error("the page makes no upstream calls");
+  });
+  expect(response.headers.get("content-type")).toStartWith("text/html");
+  return response.text();
 }
 
 describe("handle", () => {
@@ -94,7 +102,88 @@ describe("handle", () => {
   });
 
   test("returns 404 for any other path", async () => {
-    const response = await worker.fetch(new Request("https://example.com/"));
+    const response = await worker.fetch(new Request("https://example.com/other"));
     expect(response.status).toBe(404);
+  });
+
+  test("drops deals below the minimum score in the URL", async () => {
+    const body = await filteredFeed(feedOf(entry(1), entry(2)), { "1": 4, "2": 5 }, "?minScore=5");
+    expect(body).not.toContain("Deal 1");
+    expect(body).toContain("Deal 2");
+  });
+
+  test("skips score lookups when the minimum score is empty", async () => {
+    const body = await filteredFeed(feedOf(entry(1)), { "1": -50 }, "?minScore=");
+    expect(body).toContain("Deal 1");
+  });
+
+  test("uses the default minimum score when the URL has no number", async () => {
+    const body = await filteredFeed(feedOf(entry(1)), { "1": -1 }, "?minScore=abc");
+    expect(body).not.toContain("Deal 1");
+  });
+
+  test("drops titles with the words in the URL instead of the defaults", async () => {
+    const body = await filteredFeed(
+      feedOf(entry(1, "Cheap TV (YMMV)"), entry(2, "Costco price error"), entry(3, "Costcoish")),
+      { "1": 5, "2": 5, "3": 5 },
+      "?exclude=costco, $1.99",
+    );
+    expect(body).toContain("Cheap TV (YMMV)");
+    expect(body).not.toContain("Costco price error");
+    expect(body).toContain("Costcoish");
+  });
+
+  test("treats regex characters in a word as plain text", async () => {
+    const body = await filteredFeed(
+      feedOf(entry(1, "Gum for $1.99"), entry(2, "Gum for $1x99")),
+      { "1": 5, "2": 5 },
+      "?exclude=$1.99",
+    );
+    expect(body).not.toContain("$1.99");
+    expect(body).toContain("$1x99");
+  });
+
+  test("keeps every title when the word list is empty", async () => {
+    const body = await filteredFeed(feedOf(entry(1, "YMMV")), { "1": 5 }, "?exclude=");
+    expect(body).toContain("YMMV");
+  });
+});
+
+describe("filter page", () => {
+  test("shows the default filters and their feed URL", async () => {
+    const page = await pageAt("");
+    expect(page).toContain('name="forum" inputmode="numeric" pattern="\\d+" required value="9"');
+    expect(page).toContain('name="minScore" type="number" value="0"');
+    expect(page).toContain('name="exclude" value="YMMV, targeted"');
+    expect(page).toContain(
+      'value="https://example.com/rfd/forum/9?minScore=0&amp;exclude=YMMV%2Ctargeted"',
+    );
+  });
+
+  test("builds the feed URL from the submitted filters", async () => {
+    const page = await pageAt("?forum=12&minScore=&exclude=costco%2C+%3Cb%3E");
+    expect(page).toContain('name="minScore" type="number" value=""');
+    expect(page).toContain('name="exclude" value="costco, &lt;b&gt;"');
+    expect(page).toContain(
+      'href="https://example.com/rfd/forum/12?minScore=&amp;exclude=costco%2C%3Cb%3E"',
+    );
+  });
+
+  test("falls back to Hot Deals when the forum id is not a number", async () => {
+    const page = await pageAt("?forum=..%2Fadmin");
+    expect(page).toContain("/rfd/forum/9?");
+  });
+
+  test("makes a feed URL that applies the same filters", async () => {
+    const page = await pageAt("?forum=9&minScore=3&exclude=lego");
+    const [, feedUrl = ""] = /id="feedUrl" readonly value="([^"]+)"/.exec(page) ?? [];
+    const response = await handle(
+      new Request(feedUrl.replaceAll("&amp;", "&")),
+      fakeRfd(feedOf(entry(1, "Lego set"), entry(2), entry(3)), { "1": 9, "2": 2, "3": 3 }),
+    );
+    const body = await response.text();
+    expect(body).not.toContain("Lego set");
+    expect(body).not.toContain("Deal 2");
+    expect(body).toContain("Deal 3");
   });
 });
