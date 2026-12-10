@@ -39,19 +39,19 @@ export function filterPage(filters: Filters, origin: string): string {
 </head>
 <body>
 <h1>Red Flag Deals Hot Deals filter</h1>
-<form method="get" action="/">
+<form method="post" action="/">
   <label for="minScore">Minimum score</label>
   <small>Deals below this score drop out. Leave empty to keep every score.</small>
   <input id="minScore" name="minScore" type="number" value="${filters.minScore ?? ""}">
 
   <label for="exclude">Hide titles with these words</label>
-  <small>Edit a word in place or delete it. Case does not matter.</small>
+  <small>Edit a word in place or delete it. Case does not matter. Saving changes your feed within a few minutes, with no new URL.</small>
   <ul class="words">
     ${filters.excludedWords.map(excludedWordRow).join("\n    ")}
   </ul>
   <input id="exclude" name="exclude" placeholder="Add a word or phrase">
 
-  <button type="submit">Make feed URL</button>
+  <button type="submit">Save</button>
 </form>
 <output>
   <label for="feedUrl">Subscribe to this URL in your feed reader</label>

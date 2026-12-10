@@ -12,9 +12,12 @@ Subscribe in a feed reader to `https://feed-filter.<account>.workers.dev/rfd/for
 
 ## Choose your own filters
 
-Open `https://feed-filter.<account>.workers.dev/` to set the minimum score and the title words to hide. The page makes a Hot Deals feed URL that holds those filters, for example `/rfd/forum/9?minScore=5&exclude=YMMV,costco`. For another forum, change the id in that URL.
+Open `https://feed-filter.<account>.workers.dev/` to set the minimum score and the title words to hide. Each word has its own line that you can edit or delete. Save stores the word list in the Worker, so every feed URL without an `exclude` parameter picks up the change within a few minutes. Anyone who opens the page can change the list.
 
-- If a parameter is missing, the Worker uses the default from the table above.
+The page also makes a feed URL with your minimum score, for example `/rfd/forum/9?minScore=5`. For another forum, change the id in that URL.
+
+- A feed URL with `exclude=ymmv,costco` keeps that word list and ignores the saved one.
+- If `minScore` is missing, the Worker uses the default from the table above.
 - If a parameter is empty, the Worker turns that filter off.
 
 ## How it works

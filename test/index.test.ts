@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import worker, { type Fetch, handle } from "#src/index.ts";
+import worker, { type Fetch, handle, type KeyValueStore } from "#src/index.ts";
 
 const WORKER_URL = "https://feed-filter.example.workers.dev/rfd/forum/9";
 
@@ -30,16 +30,48 @@ function fakeRfd(feed: string, scores: Record<string, number | Response>): Fetch
   };
 }
 
-async function filteredFeed(feed: string, scores: Record<string, number | Response>, query = "") {
-  return (await handle(new Request(`${WORKER_URL}${query}`), fakeRfd(feed, scores))).text();
+function memoryStore(): KeyValueStore {
+  const values = new Map<string, string>();
+  return {
+    get: async (key) => values.get(key) ?? null,
+    put: async (key, value) => {
+      values.set(key, value);
+    },
+  };
 }
 
-async function pageAt(query: string): Promise<string> {
-  const response = await handle(new Request(`https://example.com/${query}`), async () => {
-    throw new Error("the page makes no upstream calls");
-  });
+async function filteredFeed(
+  feed: string,
+  scores: Record<string, number | Response>,
+  query = "",
+  store = memoryStore(),
+) {
+  const response = await handle(new Request(`${WORKER_URL}${query}`), fakeRfd(feed, scores), store);
+  return response.text();
+}
+
+async function noUpstream(): Promise<Response> {
+  throw new Error("the page makes no upstream calls");
+}
+
+async function pageAt(query: string, store = memoryStore()): Promise<string> {
+  const response = await handle(new Request(`https://example.com/${query}`), noUpstream, store);
   expect(response.headers.get("content-type")).toStartWith("text/html");
   return response.text();
+}
+
+async function save(store: KeyValueStore, fields: [string, string][]): Promise<Response> {
+  const form = new FormData();
+  for (const [name, value] of fields) form.append(name, value);
+  return handle(
+    new Request("https://example.com/", { method: "POST", body: form }),
+    noUpstream,
+    store,
+  );
+}
+
+function wordRowsOf(page: string): (string | undefined)[] {
+  return [...page.matchAll(/<li><input name="exclude" value="([^"]*)"/g)].map((match) => match[1]);
 }
 
 describe("handle", () => {
@@ -88,7 +120,7 @@ describe("handle", () => {
   });
 
   test("returns an Atom feed that readers may cache for five minutes", async () => {
-    const response = await handle(new Request(WORKER_URL), fakeRfd(feedOf(), {}));
+    const response = await handle(new Request(WORKER_URL), fakeRfd(feedOf(), {}), memoryStore());
     expect(response.headers.get("content-type")).toStartWith("application/atom+xml");
     expect(response.headers.get("cache-control")).toBe("public, max-age=300");
   });
@@ -97,12 +129,15 @@ describe("handle", () => {
     const response = await handle(
       new Request(WORKER_URL),
       async () => new Response("down", { status: 503 }),
+      memoryStore(),
     );
     expect(response.status).toBe(502);
   });
 
   test("returns 404 for any other path", async () => {
-    const response = await worker.fetch(new Request("https://example.com/other"));
+    const response = await worker.fetch(new Request("https://example.com/other"), {
+      SETTINGS: memoryStore(),
+    });
     expect(response.status).toBe(404);
   });
 
@@ -150,53 +185,57 @@ describe("handle", () => {
 });
 
 describe("filter page", () => {
-  test("shows the default filters and their feed URL", async () => {
+  test("shows the default filters and a feed URL that uses the saved words", async () => {
     const page = await pageAt("");
     expect(page).not.toContain('name="forum"');
     expect(page).toContain('name="minScore" type="number" value="0"');
-    expect(page).toContain('name="exclude" value="targeted"');
-    expect(page).toContain('name="exclude" value="ymmv"');
-    expect(page).toContain(
-      'value="https://example.com/rfd/forum/9?minScore=0&amp;exclude=targeted%2Cymmv"',
-    );
-  });
-
-  test("builds the feed URL from the submitted filters", async () => {
-    const page = await pageAt("?minScore=&exclude=costco%2C+%3Cb%3E");
-    expect(page).toContain('name="minScore" type="number" value=""');
-    expect(page).toContain('name="exclude" value="&lt;b&gt;"');
-    expect(page).toContain('name="exclude" value="costco"');
-    expect(page).toContain(
-      'href="https://example.com/rfd/forum/9?minScore=&amp;exclude=%3Cb%3E%2Ccostco"',
-    );
-  });
-
-  test("shows each word on its own line, lower case, sorted and without repeats", async () => {
-    const page = await pageAt(
-      "?exclude=YMMV&exclude=Costco+West&exclude=cat+litter%2C+ymmv&exclude=",
-    );
-    const words = [...page.matchAll(/<li><input name="exclude" value="([^"]*)"/g)].map((m) => m[1]);
-    expect(words).toEqual(["cat litter", "costco west", "ymmv"]);
-    expect(page).toContain('aria-label="Delete costco west"');
+    expect(wordRowsOf(page)).toEqual(["targeted", "ymmv"]);
     expect(page).toContain('id="exclude" name="exclude" placeholder="Add a word or phrase"');
+    expect(page).toContain('value="https://example.com/rfd/forum/9?minScore=0"');
+  });
+
+  test("saves each word lower case, sorted and without repeats, then shows them", async () => {
+    const store = memoryStore();
+    const response = await save(store, [
+      ["minScore", ""],
+      ["exclude", "YMMV"],
+      ["exclude", "Costco West"],
+      ["exclude", "cat litter, ymmv"],
+      ["exclude", "<b>"],
+    ]);
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe("https://example.com/?minScore=");
+    const page = await pageAt("?minScore=", store);
+    expect(wordRowsOf(page)).toEqual(["&lt;b&gt;", "cat litter", "costco west", "ymmv"]);
+    expect(page).toContain('aria-label="Delete costco west"');
+    expect(page).toContain('name="minScore" type="number" value=""');
+  });
+
+  test("changes the existing feed URL when the words are saved", async () => {
+    const store = memoryStore();
+    const feed = feedOf(entry(1, "Cat litter sale"), entry(2, "YMMV deal"), entry(3));
+    const scores = { "1": 5, "2": 5, "3": 5 };
+    await save(store, [["exclude", "cat litter"]]);
+    const body = await filteredFeed(feed, scores, "?minScore=0", store);
+    expect(body).not.toContain("Cat litter sale");
+    expect(body).toContain("YMMV deal");
+    expect(body).toContain("Deal 3");
   });
 
   test("turns the word filter off when every word is deleted", async () => {
-    const page = await pageAt("?minScore=0&exclude=");
-    expect(page).not.toContain("<li>");
-    expect(page).toContain('href="https://example.com/rfd/forum/9?minScore=0&amp;exclude="');
+    const store = memoryStore();
+    await save(store, [["exclude", ""]]);
+    expect(wordRowsOf(await pageAt("", store))).toEqual([]);
+    const body = await filteredFeed(feedOf(entry(1, "YMMV")), { "1": 5 }, "", store);
+    expect(body).toContain("YMMV");
   });
 
-  test("makes a feed URL that applies the same filters", async () => {
-    const page = await pageAt("?minScore=3&exclude=lego");
-    const [, feedUrl = ""] = /id="feedUrl" readonly value="([^"]+)"/.exec(page) ?? [];
-    const response = await handle(
-      new Request(feedUrl.replaceAll("&amp;", "&")),
-      fakeRfd(feedOf(entry(1, "Lego set"), entry(2), entry(3)), { "1": 9, "2": 2, "3": 3 }),
-    );
-    const body = await response.text();
-    expect(body).not.toContain("Lego set");
-    expect(body).not.toContain("Deal 2");
-    expect(body).toContain("Deal 3");
+  test("keeps the word list of a feed URL that has its own exclude param", async () => {
+    const store = memoryStore();
+    await save(store, [["exclude", "lego"]]);
+    const feed = feedOf(entry(1, "Lego set"), entry(2, "Costco deal"));
+    const body = await filteredFeed(feed, { "1": 5, "2": 5 }, "?exclude=costco", store);
+    expect(body).toContain("Lego set");
+    expect(body).not.toContain("Costco deal");
   });
 });

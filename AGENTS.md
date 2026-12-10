@@ -7,7 +7,8 @@ feed-filter is a Cloudflare Worker that serves filtered copies of RSS and Atom f
 ## Feeds
 
 - `/rfd/forum/<id>`: the Red Flag Deals forum feed without deals whose score is below zero or whose title has `YMMV` or `targeted`. The feed has no scores, so the Worker reads each topic's score from `https://forums.redflagdeals.com/api/topics/<id>`.
-- `/`: a form that builds a Hot Deals feed URL with `minScore` and `exclude` query params. A missing param means the default above, so old subscriptions keep working.
+- `/`: a form that saves the hidden-word list to the `SETTINGS` KV namespace and builds a Hot Deals feed URL with a `minScore` param. Anyone with the page can change the list; the owner chose no protection.
+- A feed URL without an `exclude` param uses the saved list, so a save changes existing subscriptions. A URL with `exclude` keeps its own list. A missing `minScore` means the default.
 
 ## Commands
 

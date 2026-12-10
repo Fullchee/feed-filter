@@ -7,4 +7,6 @@
   "workers_dev": true,
   "preview_urls": false,
   "observability": { "enabled": true },
+  // Holds the hidden-word list that the filter page saves.
+  "kv_namespaces": [{ "binding": "SETTINGS", "id": "5fad40a1dcfe44f6b3585f4d6c6eb7c5" }],
 }
