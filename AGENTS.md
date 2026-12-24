@@ -29,4 +29,4 @@ feed-filter is a Cloudflare Worker that serves filtered copies of RSS and Atom f
 - Labels: `docs/agents/triage-labels.md`.
 - Domain docs: `docs/agents/domain.md`.
 
-## Failure log
+## Lessons log
