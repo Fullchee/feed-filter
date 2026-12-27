@@ -13,7 +13,7 @@ feed-filter is a Cloudflare Worker that serves filtered copies of RSS and Atom f
 ## Commands
 
 - `bun run check`: format, lint and typecheck.
-- `bun test --coverage`: tests, with a 100% coverage gate in `bunfig.toml`.
+- `bun test --coverage`: tests, with a coverage report. Write one test per behavior; no coverage threshold.
 - `bun run dev`: local Worker on `http://localhost:8787`.
 - `bun run deploy`: deploy from the laptop with wrangler.
 
