@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Playbook: `~/personal-projects/home/docs/playbooks/cloudflare-worker.md`. Add lessons that apply to every project of this type there, not here.
+Playbook: the `fz:playbook` skill, page `cloudflare-worker`. Add lessons that apply to every project of this type there, not here.
 
 feed-filter is a Cloudflare Worker that serves filtered copies of RSS and Atom feeds.
 
