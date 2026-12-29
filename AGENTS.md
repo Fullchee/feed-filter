@@ -23,10 +23,22 @@ feed-filter is a Cloudflare Worker that serves filtered copies of RSS and Atom f
 - Keep a deal when its score lookup fails.
 - Send `user-agent: feed-filter/1.0` upstream, never a personal name or email.
 
-## Issue tracking
+## Agent skills
 
-- Issues: `docs/agents/issue-tracker.md`.
-- Labels: `docs/agents/triage-labels.md`.
-- Domain docs: `docs/agents/domain.md`.
+### Issue tracker
+
+Backlog.md tasks in `backlog/`, through `bun run backlog`. Read `docs/agents/issue-tracker.md` before you create, claim or close a task.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Checks and worktrees
+
+Read `docs/agents/checks.md` before you push, and `docs/agents/worktrees.md` when you create a worktree.
+
+### Domain docs
+
+Single-context: one root `GLOSSARY.md` plus `docs/adr/`, each created when first needed. See `docs/agents/domain.md`.
 
 ## Lessons log

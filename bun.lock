@@ -10,6 +10,7 @@
       "devDependencies": {
         "@aranlucas/oxlint-plugin-anti-slop": "^0.1.1",
         "@types/bun": "^1.4.5",
+        "backlog.md": "2.0.5",
         "typescript": "^7.0.2",
         "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
         "vite-plus": "^1.8.0",
@@ -406,6 +407,20 @@
     "assertion-error": ["assertion-error@2.0.1", "", {}, "sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA=="],
 
     "asynckit": ["asynckit@0.4.0", "", {}, "sha512-Oei9OH4tRh0YqU3GxhX79dM/mwVgvbZJaSNaRk+bshkj0S5cfHcgYakreBjrHwatXKbz+IoIdYLxrKim2MjW0Q=="],
+
+    "backlog.md": ["backlog.md@2.0.5", "", { "optionalDependencies": { "backlog.md-darwin-arm64": "2.0.5", "backlog.md-darwin-x64": "2.0.5", "backlog.md-linux-arm64": "2.0.5", "backlog.md-linux-x64": "2.0.5", "backlog.md-windows-arm64": "2.0.5", "backlog.md-windows-x64": "2.0.5" }, "bin": { "backlog": "cli.js" } }, "sha512-c7biE8w9sJ1qLEoD5GRaNlnMIfoRVXw8TBL8e1njarnlNmd7Nrr0vlYP2lU/imjvog0vzylHxt2ARBIPKP/PEw=="],
+
+    "backlog.md-darwin-arm64": ["backlog.md-darwin-arm64@2.0.5", "", { "os": "darwin", "cpu": "arm64" }, "sha512-hQ9nXDUqrlHmQwfXg57XZ/UKbwMQwhWFtd/4h79LiC4TVkCyt3ph08OPGo0IemdqK975cAKFN7v/15KGPGB9ZQ=="],
+
+    "backlog.md-darwin-x64": ["backlog.md-darwin-x64@2.0.5", "", { "os": "darwin", "cpu": "x64" }, "sha512-XY5U4VeezftyGsTUMH4DOAmASfLl1BxigqXrXA/+sMMJxyxirX2318iBEG1bzhoPVNn68lZKAN1zj3BCGqC8eg=="],
+
+    "backlog.md-linux-arm64": ["backlog.md-linux-arm64@2.0.5", "", { "os": "linux", "cpu": "arm64" }, "sha512-8pz5PvbVDeY5CpkjzW09XRD1ctqVFFMlc3XJbNyZbKa3dwEWPfhLXH3kVbZcplN1HJO2a7Vw9UznWMnkef0qIA=="],
+
+    "backlog.md-linux-x64": ["backlog.md-linux-x64@2.0.5", "", { "os": "linux", "cpu": "x64" }, "sha512-HJOwJ1Gm7ylaj8sXFpTtypXKwfjXmZV+f6ykvvAZnT/bVdLJfnrH7I1CNB4pkfjge1uoQ9Ig/1sNIIVrdaCIig=="],
+
+    "backlog.md-windows-arm64": ["backlog.md-windows-arm64@2.0.5", "", { "os": "win32", "cpu": "arm64" }, "sha512-8JnhO1KN28KwyBtAyOm2fIC12yF3Y2UH6ZdlrnykBidbMdSLNDoQtaG28TAhl49b8nh6tZnzVAiLnU95HjnYKA=="],
+
+    "backlog.md-windows-x64": ["backlog.md-windows-x64@2.0.5", "", { "os": "win32", "cpu": "x64" }, "sha512-4BoKzeP0QWWKgdUYfdg2MV6N+VR5CoPobpCt3jMo4/xTc32upCugzegncRcbrcE2jDzV8gu3rGaXX5m8zbUBtA=="],
 
     "bun-types": ["bun-types@1.4.5", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-ECHn+9dhL3wv0G6u0+7dQvrnaimXiRDxxerYBmhTaLyJEEuvTPWk2Fye3XIf5Y++JIIiHKfQw4Z7V5D8KuiXbg=="],
 

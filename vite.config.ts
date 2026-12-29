@@ -5,7 +5,11 @@ export default defineConfig({
     "*.{ts,json,jsonc,md}": "vp check --fix",
   },
   fmt: {
-    ignorePatterns: ["bun.lock"],
+    ignorePatterns: [
+      // The Backlog.md CLI writes these files in its own style.
+      "backlog/**",
+      "bun.lock",
+    ],
   },
   lint: {
     plugins: ["typescript", "unicorn", "oxc", "import", "promise"],
